@@ -2,12 +2,12 @@ package com.example.catmarket.client;
 
 import com.example.catmarket.network.CatActionPayload;
 import com.example.catmarket.network.CatSyncPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.lwjgl.glfw.GLFW;
 
 import java.text.SimpleDateFormat;
@@ -273,28 +273,69 @@ public class CatScreen extends Screen {
         if (chatAuthor.length == 0) {
             CatSkin.centered(g, this.font, tr("catmarket.chat.empty"), x + 170, y + 132, CatSkin.MUTE);
         }
-        int n = Math.min(8, chatAuthor.length);
-        // 最新一条贴底，空的时候不飘在顶上
-        int top = y + 180 - n * 12;
-        for (int i = 0; i < n; i++) {
-            int idx = chatAuthor.length - n + i;
-            int row = top + i * 12;
+        int[] rows = new int[8];
+        int[] idxs = new int[8];
+        int n = layoutRows(chatBody, 8, y + 82, y + 182, rows, idxs);
+        for (int j = n - 1; j >= 0; j--) {
+            int idx = idxs[j];
+            int row = rows[j];
             // 名字后面挂信用分：全服群聊里一眼能看出这人信用几分
             String tag = CatSkin.clip(this.font, chatAuthor[idx] + "[" + tr("catmarket.credit.short")
                     + chatCredit[idx] + "]", 96);
             g.drawString(this.font, tag, x + 18, row, CatSkin.GOLD_TEXT, false);
             int tx = x + 18 + this.font.width(tag) + 6;
-            drawRich(g, chatBody[idx], tx, row, x + 320 - tx, CatSkin.TEXT);
+            drawRich(g, chatBody[idx], tx, row, x + 320 - tx, CatSkin.TEXT,
+                    isEmoteOnly(chatBody[idx]) ? 16 : 12);
         }
         CatSkin.card(g, x + 12, y + 192, 172, 18);
         g.drawString(this.font, tr("catmarket.chat.tip"), x + 14, y + 218, CatSkin.MUTE, false);
     }
 
     /**
-     * 带表情的一段字：碰到 :smile: 这类短码就画 9×9 的小图，其余走原版字体。
+     * 从下往上排版：纯表情消息给 17px 的行高，画 16×16 的清晰大图；
+     * 文字消息仍然 12px 一行，尽量保留原来的信息量。
+     */
+    private static int layoutRows(String[] bodies, int max, int top, int bottom,
+                                  int[] rows, int[] idxs) {
+        int n = 0;
+        int cursor = bottom;
+        for (int i = bodies.length - 1; i >= 0 && n < max; i--) {
+            int h = isEmoteOnly(bodies[i]) ? 17 : 12;
+            if (cursor - h < top) break;
+            cursor -= h;
+            rows[n] = cursor;
+            idxs[n] = i;
+            n++;
+        }
+        return n;
+    }
+
+    /** 整条消息是不是只有 :短码:，没有夹字。 */
+    private static boolean isEmoteOnly(String raw) {
+        if (raw == null) return false;
+        String t = raw.trim();
+        if (t.isEmpty() || t.charAt(0) != ':') return false;
+        int i = 0;
+        while (i < t.length()) {
+            int hitLen = 0;
+            for (int k = 0; k < EMOTES.length; k++) {
+                String code = ":" + EMOTES[k] + ":";
+                if (t.startsWith(code, i)) {
+                    hitLen = code.length();
+                    break;
+                }
+            }
+            if (hitLen == 0) return false;
+            i += hitLen;
+        }
+        return true;
+    }
+
+    /**
+     * 带表情的一段字：碰到 :smile: 这类短码就画图，其余走原版字体。
      * 超宽就截断，不折行——聊天一行就是一行。
      */
-    private void drawRich(GuiGraphics g, String raw, int x, int y, int maxW, int color) {
+    private void drawRich(GuiGraphics g, String raw, int x, int y, int maxW, int color, int emoteSize) {
         if (raw == null || raw.isEmpty() || maxW <= 2) return;
         int cx = x;
         int segStart = 0;
@@ -318,9 +359,9 @@ public class CatScreen extends Screen {
             }
             String seg = raw.substring(segStart, i);
             cx = drawSeg(g, seg, cx, y, x + maxW, color);
-            if (cx + 9 > x + maxW) return;
-            g.blit(EMOTE_TEX[hit], cx, y + 1, 0, 0, 9, 9, 16, 16);
-            cx += 11;
+            if (cx + emoteSize > x + maxW) return;
+            g.blit(EMOTE_TEX[hit], cx, y, 0, 0, emoteSize, emoteSize, 16, 16);
+            cx += emoteSize + 2;
             i += len;
             segStart = i;
         }
@@ -401,20 +442,23 @@ public class CatScreen extends Screen {
         if (dmText.length == 0) {
             CatSkin.centered(g, this.font, tr("catmarket.dm.empty"), x + 170, y + 130, CatSkin.MUTE);
         }
-        int n = Math.min(9, dmText.length);
-        int top = y + 190 - n * 12;
-        for (int i = 0; i < n; i++) {
-            int idx = dmText.length - n + i;
-            int row = top + i * 12;
+        int[] rows = new int[9];
+        int[] idxs = new int[9];
+        int n = layoutRows(dmText, 9, y + 80, y + 190, rows, idxs);
+        for (int j = n - 1; j >= 0; j--) {
+            int idx = idxs[j];
+            int row = rows[j];
+            boolean emote = isEmoteOnly(dmText[idx]);
+            int tagY = emote ? row + 4 : row;
             int color = dmPacket[idx] ? CatSkin.GOLD_TEXT : CatSkin.TEXT;
-            drawRich(g, dmText[idx], x + 16, row, 240, color);
+            drawRich(g, dmText[idx], x + 16, row, 240, color, emote ? 16 : 12);
             if (dmPacket[idx]) {
                 if (dmMine[idx] || dmClaimed[idx]) {
-                    CatSkin.right(g, this.font, dmTag[idx], x + 322, row,
+                    CatSkin.right(g, this.font, dmTag[idx], x + 322, tagY,
                             dmClaimed[idx] ? CatSkin.MUTE : CatSkin.GOLD_TEXT);
                 }
             } else if (!dmTag[idx].isEmpty()) {
-                CatSkin.right(g, this.font, dmTag[idx], x + 322, row, CatSkin.MUTE);
+                CatSkin.right(g, this.font, dmTag[idx], x + 322, tagY, CatSkin.MUTE);
             }
         }
         CatSkin.card(g, x + 12, y + 192, 108, 18);
