@@ -2,6 +2,7 @@ package com.example.catmarket.data;
 
 import com.example.catmarket.CatMarketMod;
 import com.example.stockmarket.api.StockApi;
+import com.example.stockmarket.item.GuideBook;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.ChatFormatting;
@@ -9,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +35,9 @@ import java.util.UUID;
  */
 public class CatData {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    /** 聊天与市场册的 Patchouli 书 id；没装 Patchouli 就发不出去。 */
+    private static final ResourceLocation GUIDE_BOOK =
+            ResourceLocation.fromNamespaceAndPath("catmarket", "guide");
 
     /** 群聊只留最近 120 条，猫友圈 60 条，交易记录每人 10 条，私聊一共留 240 条。 */
     public static final int MAX_MESSAGES = 120;
@@ -65,6 +70,8 @@ public class CatData {
     public Map<String, Long> dmSeen = new HashMap<>();
     /** 每个玩家的交易记录，最多 10 条。 */
     public Map<String, List<Record>> records = new HashMap<>();
+    /** 已经发过第几版聊天与市场册；没有 Patchouli 时不写，装好后再补发。 */
+    public Map<String, Integer> guideVer = new HashMap<>();
 
     private transient Path savePath;
     private transient MinecraftServer server;
@@ -155,6 +162,7 @@ public class CatData {
         if (seen == null) seen = new HashMap<>();
         if (dmSeen == null) dmSeen = new HashMap<>();
         if (records == null) records = new HashMap<>();
+        if (guideVer == null) guideVer = new HashMap<>();
     }
 
     public void save() {
@@ -232,6 +240,26 @@ public class CatData {
         if (unclaimed(player) > 0) {
             player.sendSystemMessage(Component.translatable("catmarket.notify.claim").withStyle(ChatFormatting.GREEN));
         }
+        grantGuide(player);
+    }
+
+    /** 发《MSW的消息与市场》册；没装 Patchouli 就不发，股市模组会在进服时统一提醒。 */
+    private void grantGuide(ServerPlayer player) {
+        String key = player.getUUID().toString();
+        if (guideVer.getOrDefault(key, 0) >= 1) return;
+        // 背包里已经有这本，只补记版本，不再发第二本
+        if (GuideBook.hasBook(player, GUIDE_BOOK)) {
+            guideVer.put(key, 1);
+            save();
+            return;
+        }
+        ItemStack book = GuideBook.createStack(GUIDE_BOOK);
+        if (book.isEmpty()) return;
+        if (!player.getInventory().add(book)) {
+            player.drop(book, false);
+        }
+        guideVer.put(key, 1);
+        save();
     }
 
     // ------------------------------------------------------------ 猫友圈
@@ -294,8 +322,7 @@ public class CatData {
         return from;
     }
 
-    private static String seenKey(UUID uuid, String peerName) {
-        return uuid + "|" + (peerName == null ? "" : peerName.toLowerCase(Locale.ROOT));
+    private static String seenKey(UUID uuid, String peerName) {        return uuid + "|" + (peerName == null ? "" : peerName.toLowerCase(Locale.ROOT));
     }
 
     /** 跟某个人的私聊，只取最新 20 条，够铺满一屏。 */

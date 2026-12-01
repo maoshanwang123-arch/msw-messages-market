@@ -1,0 +1,16 @@
+{
+  "name": "catmarket.book.entry.chat.name",
+  "icon": "catmarket:cat_phone",
+  "category": "catmarket:social",
+  "pages": [
+    {
+      "type": "text",
+      "text": "catmarket.book.entry.chat.text"
+    },
+    {
+      "type": "spotlight",
+      "item": "catmarket:cat_phone",
+      "text": "catmarket.app.catmail.sub"
+    }
+  ]
+}

@@ -119,5 +119,14 @@
   "catmarket.emote.what": "What",
   "catmarket.emote.love": "Love",
   "catmarket.emote.pray": "Pray",
-  "catmarket.market.slot": "Slot %s"
+  "catmarket.market.slot": "Slot %s",
+  "catmarket.book.name": "MSW Messages & Market",
+  "catmarket.book.subtitle": "Cat Chat · Market",
+  "catmarket.book.landing": "This guide covers Cat Chat and the trading market. Stocks, banking and news live in the other volume, MSW Stock Market.",
+  "catmarket.book.cat.social": "Messages & Market",
+  "catmarket.book.cat.social.desc": "Cat chat, red packets, transfers and the market",
+  "catmarket.book.entry.chat.name": "Cat Chat",
+  "catmarket.book.entry.chat.text": "Cat Chat has a server-wide group, a contact list and Moments; pick someone in contacts to DM. Red packets and transfers are sent in DMs only. The sender is charged first; the recipient claims the packet.",
+  "catmarket.book.entry.market.name": "Trading Market",
+  "catmarket.book.entry.market.text": "Pick a backpack slot to list a whole stack, or hold the item in your off-hand for a quick listing. Others buy from the listings; collect proceeds from the records page. Up to 5 listings at once."
 }

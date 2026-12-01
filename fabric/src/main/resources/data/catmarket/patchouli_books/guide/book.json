@@ -1,0 +1,20 @@
+{
+  "name": "catmarket.book.name",
+  "subtitle": "catmarket.book.subtitle",
+  "landing_text": "catmarket.book.landing",
+  "i18n": true,
+  "version": 1,
+  "book_texture": "patchouli:textures/gui/book_brown.png",
+  "model": "patchouli:book_brown",
+  "show_progress": false,
+  "categories": [
+    "catmarket:social"
+  ],
+  "entries": [
+    "catmarket:chat",
+    "catmarket:market"
+  ],
+  "use_resource_pack": true,
+  "dont_generate_book": false,
+  "creative_tab": "stockmarket:catking"
+}

@@ -135,11 +135,15 @@ public final class CatSkin {
     public static String clip(Font font, String text, int maxW) {
         if (text == null) return "";
         if (font.width(text) <= maxW) return text;
-        String s = text;
-        while (!s.isEmpty() && font.width(s + "…") > maxW) {
-            s = s.substring(0, s.length() - 1);
+        // 二分找最长能放下的前缀：原来逐字缩短在长聊天里是 O(n²)，每帧都要扫一遍
+        int lo = 0;
+        int hi = text.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (font.width(text.substring(0, mid) + "…") <= maxW) lo = mid;
+            else hi = mid - 1;
         }
-        return s + "…";
+        return lo <= 0 ? "…" : text.substring(0, lo) + "…";
     }
 
     private static float frac(int dy, int h) {

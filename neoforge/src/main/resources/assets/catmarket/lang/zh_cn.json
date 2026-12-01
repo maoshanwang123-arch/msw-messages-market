@@ -119,5 +119,14 @@
   "catmarket.emote.what": "疑惑",
   "catmarket.emote.love": "爱心",
   "catmarket.emote.pray": "祈祷",
-  "catmarket.market.slot": "第 %s 格"
+  "catmarket.market.slot": "第 %s 格",
+  "catmarket.book.name": "MSW的消息与市场",
+  "catmarket.book.subtitle": "猫信 · 交易市场",
+  "catmarket.book.landing": "这本手册讲猫信和交易市场怎么用。股市、银行与新闻在另一册《MSW的股市》里。",
+  "catmarket.book.cat.social": "消息与市场",
+  "catmarket.book.cat.social.desc": "猫信聊天、红包转账、交易市场",
+  "catmarket.book.entry.chat.name": "猫信",
+  "catmarket.book.entry.chat.text": "猫信有全服群聊、联系人和猫友圈；点联系人可以私聊。红包和转账都在私聊里发：红包由发起人先扣款，对方点领取才到账。",
+  "catmarket.book.entry.market.name": "交易市场",
+  "catmarket.book.entry.market.text": "上架时可以直接点背包格子选一整组，也可以把要卖的东西拿在副手快捷上架；在售列表里别人可以买走，货款在记录页领取。一次最多挂 5 件。"
 }

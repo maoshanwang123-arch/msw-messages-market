@@ -60,6 +60,8 @@ public class MarketScreen extends Screen {
     private static final int S_PILL = 0;
     private static final int S_PRIMARY = 1;
     private static final int S_SECONDARY = 2;
+    /** 只做点击判定，不画按钮：背包格自己已经有底槽，再叠 36 个圆角按钮会白白多刷上千个面。 */
+    private static final int S_HITBOX = 3;
 
     public MarketScreen(Screen parent) {
         super(Component.translatable("catmarket.app.market"));
@@ -112,7 +114,7 @@ public class MarketScreen extends Screen {
             hot(9080, 160, 178, 90, 18, tr("catmarket.market.list"), S_PRIMARY, true, false);
             // 背包 36 格：点一格就卖那一整组，不点就卖副手
             for (int i = 0; i < 36; i++) {
-                hot(7700 + i, 136 + (i % 9) * 19, 84 + (i / 9) * 19, 18, 18, "", S_PILL, true, selSlot == i);
+                hot(7700 + i, 136 + (i % 9) * 19, 84 + (i / 9) * 19, 18, 18, "", S_HITBOX, true, selSlot == i);
             }
         } else {
             if (s != null && s.unclaimed() > 0) {
@@ -227,12 +229,17 @@ public class MarketScreen extends Screen {
             g.drawString(this.font, "× " + show.getCount(), x + 18, y + 122, CatSkin.SUB, false);
         }
 
-        // 背包格子：亮的是选中那格，空的留个底槽
+        // 背包格子：亮的是选中那格，空的留个底槽。36 个格子用直角单面，省掉圆角逐行刷。
         for (int i = 0; i < 36; i++) {
             int cx = x + 136 + (i % 9) * 19;
             int cy = y + 84 + (i / 9) * 19;
-            CatSkin.roundFill(g, cx, cy, cx + 18, cy + 18, CatSkin.SURFACE, 4);
-            if (selSlot == i) CatSkin.roundBorder(g, cx, cy, cx + 18, cy + 18, CatSkin.GOLD, 4);
+            g.fill(cx, cy, cx + 18, cy + 18, CatSkin.SURFACE);
+            if (selSlot == i) {
+                g.fill(cx, cy, cx + 18, cy + 1, CatSkin.GOLD);
+                g.fill(cx, cy + 17, cx + 18, cy + 18, CatSkin.GOLD);
+                g.fill(cx, cy, cx + 1, cy + 18, CatSkin.GOLD);
+                g.fill(cx + 17, cy, cx + 18, cy + 18, CatSkin.GOLD);
+            }
             ItemStack it = slotStack(i);
             if (!it.isEmpty()) g.renderItem(it, cx + 1, cy + 1);
         }
@@ -297,6 +304,9 @@ public class MarketScreen extends Screen {
                                 hover ? 0xFFF3CE86 : CatSkin.GOLD, CatSkin.R_BTN);
                         CatSkin.centered(g, this.font, b.label, b.x + b.w / 2, b.y + (b.h - 9) / 2, 0xFF1A1410);
                     }
+                }
+                case S_HITBOX -> {
+                    // 背包格的底槽和选中框已经在 drawSell 里画过，这里只保留点击判定
                 }
                 default -> {
                     CatSkin.roundFill(g, b.x, b.y, b.x + b.w, b.y + b.h,

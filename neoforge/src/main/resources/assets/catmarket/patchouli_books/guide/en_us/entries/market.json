@@ -1,0 +1,16 @@
+{
+  "name": "catmarket.book.entry.market.name",
+  "icon": "catmarket:market_board",
+  "category": "catmarket:social",
+  "pages": [
+    {
+      "type": "text",
+      "text": "catmarket.book.entry.market.text"
+    },
+    {
+      "type": "spotlight",
+      "item": "catmarket:market_board",
+      "text": "catmarket.app.market.sub"
+    }
+  ]
+}
