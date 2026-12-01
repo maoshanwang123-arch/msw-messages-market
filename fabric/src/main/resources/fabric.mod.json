@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "catmarket",
+  "version": "${version}",
+  "name": "猫山王的消息与市场 / MSW Messages & Market",
+  "description": "MSW Messages & Market: cat chat and player market apps for the King Cat Tablet.",
+  "authors": ["MSW"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.catmarket.CatMarketMod"],
+    "client": ["com.example.catmarket.client.CatClientFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "stockmarket": ">=1.2.0"
+  }
+}

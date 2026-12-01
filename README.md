@@ -1,0 +1,18 @@
+# MSW Messages & Market / 猫山王的消息与市场
+
+Minecraft 1.21.1 · NeoForge 21.1.268 / Fabric 0.16.14
+
+Adds the cat chat and player market apps to the King Cat Tablet: group chats, contacts, a social feed, transfers and red packets inside private chats, plus a player market where items are listed from the off-hand and bought for in-game money. Requires **MSW Stock Market** (`stockmarket`) — the tablet, the bank cards and the economy all come from it.
+
+给猫王平板加上猫信与交易市场两个应用：群聊、联系人、猫友圈、转账与私聊红包，以及从副手取物的玩家交易市场。**必须同时安装 MSW Stock Market（`stockmarket`）**，平板、银行卡与货币体系都来自那个模组。
+
+## Layout / 目录
+
+- `neoforge/` — NeoForge 1.21.1 工程
+- `fabric/` — Fabric 1.21.1 工程（依赖 fabric-api 与 stockmarket）
+
+Build / 构建：`gradle build`（需 JDK 21）。产物在 `build/libs/`。
+
+## License / 许可
+
+CC BY-NC-SA 4.0 — 允许修改与再分发，必须署名、禁止商用，衍生作品需使用相同协议。详见 `LICENSE`。

@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[2,)"
+license="MIT"
+
+[[mods]]
+modId="catmarket"
+version="0.1.0"
+displayName="猫山王的消息与市场 / MSW Messages & Market"
+authors="Doubao"
+description='''MSW's Stock Market 的附加应用包：猫信（全服群聊、联系人、猫友圈、转账）和交易市场（上架、收货、交易记录）。必须同时安装股市模组 stockmarket。'''
+
+[[dependencies.catmarket]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.catmarket]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.catmarket]]
+    modId="stockmarket"
+    type="required"
+    versionRange="[1.1.0,)"
+    ordering="AFTER"
+    side="BOTH"
