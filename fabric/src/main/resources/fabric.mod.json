@@ -16,6 +16,6 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*",
-    "stockmarket": ">=1.4.0"
+    "stockmarket": ">=1.3.0"
   }
 }
