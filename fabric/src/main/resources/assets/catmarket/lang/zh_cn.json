@@ -102,4 +102,22 @@
   "catmarket.msg.packet_ok": "领到红包，+%s 积分",
   "item.catmarket.cat_phone": "猫信手机",
   "item.catmarket.market_board": "市场招牌"
+,
+  "catmarket.credit.short": "信",
+  "catmarket.credit.label": "信用分",
+  "catmarket.credit.tip": "决定贷款额度",
+  "catmarket.emote.title": "表情",
+  "catmarket.emote.smile": "微笑",
+  "catmarket.emote.cry": "大哭",
+  "catmarket.emote.angry": "生气",
+  "catmarket.emote.omg": "惊讶",
+  "catmarket.emote.like": "点赞",
+  "catmarket.emote.no": "不行",
+  "catmarket.emote.eat": "吃饭",
+  "catmarket.emote.sleep": "睡觉",
+  "catmarket.emote.rich": "发财",
+  "catmarket.emote.what": "疑惑",
+  "catmarket.emote.love": "爱心",
+  "catmarket.emote.pray": "祈祷",
+  "catmarket.market.slot": "第 %s 格"
 }

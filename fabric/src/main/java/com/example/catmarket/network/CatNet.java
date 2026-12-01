@@ -36,12 +36,14 @@ public final class CatNet {
         int from = Math.max(0, d.messages.size() - CHAT_WINDOW);
         for (int i = from; i < d.messages.size(); i++) {
             CatData.Msg m = d.messages.get(i);
-            msgs.add(new CatSyncPayload.Chat(m.author, m.text, m.time));
+            msgs.add(new CatSyncPayload.Chat(m.author, m.text, m.time,
+                    creditOfName(m.author)));
         }
         List<CatSyncPayload.Chat> moments = new ArrayList<>();
         for (int i = 0; i < d.moments.size() && i < MOMENT_WINDOW; i++) {
             CatData.Post p = d.moments.get(i);
-            moments.add(new CatSyncPayload.Chat(p.author, p.text, p.time));
+            moments.add(new CatSyncPayload.Chat(p.author, p.text, p.time,
+                    creditOfName(p.author)));
         }
         List<CatSyncPayload.Person> contacts = new ArrayList<>();
         for (StockApi.Contact c : StockApi.contacts()) {
@@ -71,12 +73,20 @@ public final class CatNet {
         return new CatSyncPayload(msgs, moments, contacts, listings, records,
                 StockApi.points(player.getUUID()), StockApi.cardTotal(player.getUUID()),
                 d.unread(player.getUUID()), d.listingCount(player.getUUID()), d.unclaimed(player),
-                peer, dms, d.unreadDm(player.getUUID()), d.packetsFor(player.getUUID()));
+                peer, dms, d.unreadDm(player.getUUID()), d.packetsFor(player.getUUID()),
+                StockApi.creditScore(player.getUUID()), peer.isEmpty() ? 0 : creditOfName(peer),
+                d.latestUnreadFrom(player.getUUID()));
+    }
+
+    /** 群聊每条都带作者的信用分，看名字就能查到人。 */
+    private static int creditOfName(String name) {
+        java.util.UUID id = name == null || name.isEmpty() ? null : StockApi.find(name);
+        return id == null ? 1 : StockApi.creditScore(id);
     }
 
     private static CatSyncPayload empty() {
         return new CatSyncPayload(List.of(), List.of(), List.of(), List.of(), List.of(), 0, 0, 0, 0, 0,
-                "", List.of(), 0, 0);
+                "", List.of(), 0, 0, 1, 0, "");
     }
 
     public static void sendSync(ServerPlayer player) {
@@ -162,7 +172,8 @@ public final class CatNet {
                 broadcast(server);
             }
             case "list" -> {
-                d.addListing(player, payload.amount());
+                // payload.id 是背包格子号，-1 表示卖副手
+                d.addListing(player, payload.amount(), (int) payload.id());
                 broadcast(server);
             }
             case "buy" -> {

@@ -50,6 +50,8 @@ public class MarketScreen extends Screen {
     /** 在售页一屏 6 行，多了就翻页。 */
     private int listPage;
     private int listPages = 1;
+    /** 上架页选中的背包格：-1 表示不选格子、直接卖副手（快捷）。 */
+    private int selSlot = -1;
 
     private record Hot(int id, int x, int y, int w, int h, String label, int style, boolean enabled,
                        boolean selected) {
@@ -107,7 +109,11 @@ public class MarketScreen extends Screen {
                         listPage < listPages - 1, false);
             }
         } else if (mode == MODE_SELL) {
-            hot(9080, 160, 164, 90, 18, tr("catmarket.market.list"), S_PRIMARY, true, false);
+            hot(9080, 160, 178, 90, 18, tr("catmarket.market.list"), S_PRIMARY, true, false);
+            // 背包 36 格：点一格就卖那一整组，不点就卖副手
+            for (int i = 0; i < 36; i++) {
+                hot(7700 + i, 136 + (i % 9) * 19, 84 + (i / 9) * 19, 18, 18, "", S_PILL, true, selSlot == i);
+            }
         } else {
             if (s != null && s.unclaimed() > 0) {
                 hot(9090, 240, 62, 82, 16, tr("catmarket.market.claim_all"), S_PRIMARY, true, false);
@@ -165,7 +171,7 @@ public class MarketScreen extends Screen {
 
         if (mode == MODE_SELL) {
             priceBox.setX(left + 18);
-            priceBox.setY(top + 167);
+            priceBox.setY(top + 181);
             priceBox.setWidth(128);
             priceBox.render(g, 0, 0, 0);
         }
@@ -205,26 +211,51 @@ public class MarketScreen extends Screen {
 
     private String[] rowSeller = new String[0];
 
+    /** 上架页：左边是当前选中的东西，右边是背包 36 格，不选格子就直接卖副手。 */
     private void drawSell(GuiGraphics g, int x, int y, CatSyncPayload s) {
-        CatSkin.card(g, x + 12, y + 84, 316, 62);
-        // 副手上的东西才是要卖的，主手留着干活
-        ItemStack hand = this.minecraft == null ? ItemStack.EMPTY : this.minecraft.player.getOffhandItem();
-        if (hand.isEmpty()) {
-            CatSkin.centered(g, this.font, tr("catmarket.market.hand_empty"), x + 170, y + 110, CatSkin.MUTE);
+        ItemStack show = picked();
+        CatSkin.card(g, x + 12, y + 84, 118, 56);
+        CatSkin.right(g, this.font,
+                selSlot < 0 ? tr("catmarket.market.offhand") : tr("catmarket.market.slot", selSlot + 1),
+                x + 124, y + 88, CatSkin.SUB);
+        if (show.isEmpty()) {
+            CatSkin.centered(g, this.font, tr("catmarket.market.hand_empty"), x + 71, y + 108, CatSkin.MUTE);
         } else {
-            CatSkin.right(g, this.font, tr("catmarket.market.offhand"), x + 320, y + 92, CatSkin.SUB);
-            g.renderItem(hand, x + 18, y + 94);
-            g.drawString(this.font, CatSkin.clip(this.font, hand.getHoverName().getString(), 200), x + 44,
-                    y + 98, CatSkin.TEXT, false);
-            g.drawString(this.font, "× " + hand.getCount(), x + 44, y + 112, CatSkin.SUB, false);
+            g.renderItem(show, x + 18, y + 90);
+            g.drawString(this.font, CatSkin.clip(this.font, show.getHoverName().getString(), 92),
+                    x + 18, y + 108, CatSkin.TEXT, false);
+            g.drawString(this.font, "× " + show.getCount(), x + 18, y + 122, CatSkin.SUB, false);
         }
-        g.drawString(this.font, tr("catmarket.market.price"), x + 14, y + 152, CatSkin.SUB, false);
-        CatSkin.card(g, x + 12, y + 164, 140, 18);
-        g.drawString(this.font, tr("catmarket.market.limit"), x + 14, y + 190, CatSkin.MUTE, false);
-        g.drawString(this.font, tr("catmarket.market.whole_stack"), x + 14, y + 202, CatSkin.MUTE, false);
+
+        // 背包格子：亮的是选中那格，空的留个底槽
+        for (int i = 0; i < 36; i++) {
+            int cx = x + 136 + (i % 9) * 19;
+            int cy = y + 84 + (i / 9) * 19;
+            CatSkin.roundFill(g, cx, cy, cx + 18, cy + 18, CatSkin.SURFACE, 4);
+            if (selSlot == i) CatSkin.roundBorder(g, cx, cy, cx + 18, cy + 18, CatSkin.GOLD, 4);
+            ItemStack it = slotStack(i);
+            if (!it.isEmpty()) g.renderItem(it, cx + 1, cy + 1);
+        }
+
+        g.drawString(this.font, tr("catmarket.market.price"), x + 14, y + 166, CatSkin.SUB, false);
+        CatSkin.card(g, x + 12, y + 178, 140, 18);
+        g.drawString(this.font, tr("catmarket.market.limit"), x + 14, y + 204, CatSkin.MUTE, false);
+        g.drawString(this.font, tr("catmarket.market.whole_stack"), x + 14, y + 216, CatSkin.MUTE, false);
         if (s != null && s.myListings() >= 5) {
-            g.drawString(this.font, tr("catmarket.market.limit_hit"), x + 14, y + 214, CatSkin.DOWN, false);
+            g.drawString(this.font, tr("catmarket.market.limit_hit"), x + 14, y + 228, CatSkin.DOWN, false);
         }
+    }
+
+    /** 当前要卖的那组东西：选了背包格就用那格，没选就是副手。 */
+    private ItemStack picked() {
+        if (this.minecraft == null || this.minecraft.player == null) return ItemStack.EMPTY;
+        if (selSlot >= 0 && selSlot < 36) return this.minecraft.player.getInventory().items.get(selSlot);
+        return this.minecraft.player.getOffhandItem();
+    }
+
+    private ItemStack slotStack(int i) {
+        if (this.minecraft == null || this.minecraft.player == null) return ItemStack.EMPTY;
+        return this.minecraft.player.getInventory().items.get(i);
     }
 
     private void drawRecords(GuiGraphics g, int x, int y, CatSyncPayload s) {
@@ -380,6 +411,7 @@ public class MarketScreen extends Screen {
         }
         if (id >= 9060 && id < 9063) {
             mode = id - 9060;
+            selSlot = -1;
             // 换页签得重算行数据（ensureCache 会发现 mode 变了）
             ensureCache(CatClientState.snapshot);
             send("refresh", "", 0, 0);
@@ -405,6 +437,13 @@ public class MarketScreen extends Screen {
         }
         if (id == 9080) {
             submitListing();
+            return;
+        }
+        if (id >= 7700 && id < 7736) {
+            // 点一下选中/取消，右键那种“再点就换一格”的手感不做，点同一格取消
+            int i = id - 7700;
+            selSlot = selSlot == i ? -1 : i;
+            rebuild();
             return;
         }
         if (id == 9090) {
@@ -434,7 +473,8 @@ public class MarketScreen extends Screen {
         }
         if (price <= 0) return;
         priceBox.setValue("");
-        send("list", "", price, 0);
+        // id 带背包格子号，-1 就是副手
+        send("list", "", price, selSlot);
     }
 
     @Override
@@ -471,6 +511,10 @@ public class MarketScreen extends Screen {
 
     private static String tr(String key) {
         return TR.computeIfAbsent(key, k -> Component.translatable(k).getString());
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
     }
 
     private static String fmt(long v) {

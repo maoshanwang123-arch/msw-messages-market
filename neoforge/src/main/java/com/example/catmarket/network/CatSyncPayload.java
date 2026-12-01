@@ -25,7 +25,13 @@ public record CatSyncPayload(
         String dmPeer,
         List<DmView> dms,
         int dmUnread,
-        int packets) implements CustomPacketPayload {
+        int packets,
+        /** 自己的信用分 1~100（猫信「我的」页要看）。 */
+        int credit,
+        /** 当前私聊对象的信用分，没开私聊时是 0。 */
+        int dmPeerCredit,
+        /** 最近一条未读私聊是谁发的，没未读就是空串。 */
+        String dmFrom) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<CatSyncPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CatMarketMod.MODID, "sync"));
@@ -39,7 +45,7 @@ public record CatSyncPayload(
     }
 
     /** 一条群聊或一条猫友圈。 */
-    public record Chat(String author, String text, long time) {
+    public record Chat(String author, String text, long time, int credit) {
     }
 
     /** 联系人：名字 + 是否在线（在线画彩色头像，离线画黑的）。 */
@@ -108,6 +114,9 @@ public record CatSyncPayload(
         }
         buf.writeVarInt(v.dmUnread);
         buf.writeVarInt(v.packets);
+        buf.writeVarInt(v.credit);
+        buf.writeVarInt(v.dmPeerCredit);
+        buf.writeUtf(v.dmFrom == null ? "" : v.dmFrom, 48);
     }
 
     private static CatSyncPayload read(RegistryFriendlyByteBuf buf) {
@@ -148,17 +157,22 @@ public record CatSyncPayload(
         }
         int dmUnread = buf.readVarInt();
         int packets = buf.readVarInt();
+        int credit = buf.readVarInt();
+        int dmPeerCredit = buf.readVarInt();
+        String dmFrom = buf.readUtf(48);
         return new CatSyncPayload(messages, moments, contacts, listings, records,
-                points, savings, unread, myListings, unclaimed, dmPeer, dms, dmUnread, packets);
+                points, savings, unread, myListings, unclaimed, dmPeer, dms, dmUnread, packets,
+                credit, dmPeerCredit, dmFrom);
     }
 
     private static void writeChat(RegistryFriendlyByteBuf buf, Chat c) {
         buf.writeUtf(c.author, 48);
         buf.writeUtf(c.text, 256);
         buf.writeLong(c.time);
+        buf.writeVarInt(c.credit);
     }
 
     private static Chat readChat(RegistryFriendlyByteBuf buf) {
-        return new Chat(buf.readUtf(48), buf.readUtf(256), buf.readLong());
+        return new Chat(buf.readUtf(48), buf.readUtf(256), buf.readLong(), buf.readVarInt());
     }
 }

@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -30,6 +31,21 @@ public class CatScreen extends Screen {
     private static final int TAB_MOMENTS = 2;
     private static final int TAB_ME = 3;
 
+    /** 12 个表情的短码和贴图，第 i 个对应 e{i}.png；打字用 :smile: 这种写法。 */
+    static final String[] EMOTES = {"smile", "cry", "angry", "omg", "like", "no",
+            "eat", "sleep", "rich", "what", "love", "pray"};
+    private static final ResourceLocation[] EMOTE_TEX = new ResourceLocation[EMOTES.length];
+
+    static {
+        for (int i = 0; i < EMOTES.length; i++) {
+            EMOTE_TEX[i] = ResourceLocation.fromNamespaceAndPath("catmarket",
+                    "textures/gui/emote/e" + i + ".png");
+        }
+    }
+
+    /** 表情面板开着的时候盖住聊天区。 */
+    private boolean emoteOpen;
+
     private final Screen parent;
     private int tab = TAB_CHAT;
     private int page;
@@ -48,7 +64,10 @@ public class CatScreen extends Screen {
 
     private CatSyncPayload snap;
     private CatSyncPayload built;
-    private String[] chatLines = new String[0];
+    /** 群聊拆成三段存：作者、信用分、正文，画的时候作者和信用分用金色，正文走表情渲染。 */
+    private String[] chatAuthor = new String[0];
+    private int[] chatCredit = new int[0];
+    private String[] chatBody = new String[0];
     /** 猫友圈分两段存：上面一行是作者和时间，下面是正文，正文里有竖线也不会串行。 */
     private String[] momentHead = new String[0];
     private String[] momentBody = new String[0];
@@ -135,6 +154,8 @@ public class CatScreen extends Screen {
         }
         if (tab == TAB_CHAT) {
             hot(9080, 250, 192, 74, 18, tr("catmarket.chat.send"), S_PRIMARY, true, false);
+            hot(9088, 200, 192, 44, 18, "☺ " + tr("catmarket.emote.title"), S_SECONDARY, true, emoteOpen);
+            if (emoteOpen) emoteHots();
         } else if (tab == TAB_MOMENTS) {
             hot(9081, 250, 204, 74, 18, tr("catmarket.moment.post"), S_PRIMARY, true, false);
         } else if (tab == TAB_CONTACTS && inDm()) {
@@ -142,6 +163,8 @@ public class CatScreen extends Screen {
             hot(9086, 126, 192, 66, 18, tr("catmarket.dm.transfer"), S_SECONDARY, true, false);
             hot(9087, 198, 192, 66, 18, tr("catmarket.dm.packet"), S_PRIMARY, true, false);
             hot(9085, 250, 216, 74, 18, tr("catmarket.dm.send"), S_PRIMARY, true, false);
+            hot(9088, 144, 216, 56, 18, "☺ " + tr("catmarket.emote.title"), S_SECONDARY, true, emoteOpen);
+            if (emoteOpen) emoteHots();
             // 只给看得见的那几条挂领取按钮，索引跟绘制保持一致
             int shown = Math.min(9, dmIds.length);
             int start = dmIds.length - shown;
@@ -160,6 +183,13 @@ public class CatScreen extends Screen {
                 if (page * 7 + i >= contactNames.length) break;
                 hot(7000 + i, 12, 82 + i * 17, 316, 16, "", S_QUIET, true, false);
             }
+        }
+    }
+
+    /** 表情面板的 12 个点击格。 */
+    private void emoteHots() {
+        for (int i = 0; i < EMOTES.length; i++) {
+            hot(7600 + i, 16 + (i % 6) * 52, 98 + (i / 6) * 32, 48, 28, "", S_QUIET, true, false);
         }
     }
 
@@ -188,6 +218,16 @@ public class CatScreen extends Screen {
         renderBackground(g, mx, my, pt);
         CatSyncPayload s = CatClientState.snapshot;
         this.snap = s;
+        // 从平板「你有一条消息」点进来：直接落到那个人最近一条未读私聊，进窗口即清零。
+        if (CatClientState.jumpToDm) {
+            CatClientState.jumpToDm = false;
+            if (s != null && !s.dmFrom().isEmpty() && s.dmUnread() > 0) {
+                this.peer = s.dmFrom();
+                this.tab = TAB_CONTACTS;
+                this.emoteOpen = false;
+                send("dmopen", this.peer, 0, 0);
+            }
+        }
         ensureCache(s);
 
         int x = left;
@@ -214,6 +254,7 @@ public class CatScreen extends Screen {
             case TAB_MOMENTS -> drawMoments(g, x, y);
             default -> drawMe(g, x, y, s);
         }
+        if (emoteOpen && (tab == TAB_CHAT || inDm())) drawEmotePanel(g, x, y);
 
         drawBoxes(g);
         drawHots(g, mx, my);
@@ -229,19 +270,84 @@ public class CatScreen extends Screen {
 
     private void drawChat(GuiGraphics g, int x, int y, CatSyncPayload s) {
         CatSkin.card(g, x + 12, y + 82, 316, 104);
-        if (chatLines.length == 0) {
+        if (chatAuthor.length == 0) {
             CatSkin.centered(g, this.font, tr("catmarket.chat.empty"), x + 170, y + 132, CatSkin.MUTE);
         }
-        int n = Math.min(8, chatLines.length);
+        int n = Math.min(8, chatAuthor.length);
         // 最新一条贴底，空的时候不飘在顶上
         int top = y + 180 - n * 12;
         for (int i = 0; i < n; i++) {
+            int idx = chatAuthor.length - n + i;
             int row = top + i * 12;
-            String line = chatLines[chatLines.length - n + i];
-            g.drawString(this.font, CatSkin.clip(this.font, line, 304), x + 18, row, CatSkin.TEXT, false);
+            // 名字后面挂信用分：全服群聊里一眼能看出这人信用几分
+            String tag = CatSkin.clip(this.font, chatAuthor[idx] + "[" + tr("catmarket.credit.short")
+                    + chatCredit[idx] + "]", 96);
+            g.drawString(this.font, tag, x + 18, row, CatSkin.GOLD_TEXT, false);
+            int tx = x + 18 + this.font.width(tag) + 6;
+            drawRich(g, chatBody[idx], tx, row, x + 320 - tx, CatSkin.TEXT);
         }
         CatSkin.card(g, x + 12, y + 192, 232, 18);
         g.drawString(this.font, tr("catmarket.chat.tip"), x + 14, y + 218, CatSkin.MUTE, false);
+    }
+
+    /**
+     * 带表情的一段字：碰到 :smile: 这类短码就画 9×9 的小图，其余走原版字体。
+     * 超宽就截断，不折行——聊天一行就是一行。
+     */
+    private void drawRich(GuiGraphics g, String raw, int x, int y, int maxW, int color) {
+        if (raw == null || raw.isEmpty() || maxW <= 2) return;
+        int cx = x;
+        int segStart = 0;
+        int i = 0;
+        while (i < raw.length()) {
+            int hit = -1;
+            int len = 0;
+            if (raw.charAt(i) == ':') {
+                for (int k = 0; k < EMOTES.length; k++) {
+                    String code = ":" + EMOTES[k] + ":";
+                    if (raw.startsWith(code, i)) {
+                        hit = k;
+                        len = code.length();
+                        break;
+                    }
+                }
+            }
+            if (hit < 0) {
+                i++;
+                continue;
+            }
+            String seg = raw.substring(segStart, i);
+            cx = drawSeg(g, seg, cx, y, x + maxW, color);
+            if (cx + 9 > x + maxW) return;
+            g.blit(EMOTE_TEX[hit], cx, y + 1, 0, 0, 9, 9, 16, 16);
+            cx += 11;
+            i += len;
+            segStart = i;
+        }
+        drawSeg(g, raw.substring(segStart), cx, y, x + maxW, color);
+    }
+
+    private int drawSeg(GuiGraphics g, String seg, int cx, int y, int endX, int color) {
+        if (seg.isEmpty()) return cx;
+        int room = endX - cx;
+        if (room <= 0) return cx;
+        String text = this.font.width(seg) <= room ? seg : this.font.plainSubstrByWidth(seg, room);
+        g.drawString(this.font, text, cx, y, color, false);
+        return cx + this.font.width(text);
+    }
+
+    /** 表情面板：6 列 2 行，点一下把 :短码: 塞进输入框。 */
+    private void drawEmotePanel(GuiGraphics g, int x, int y) {
+        CatSkin.roundFill(g, x + 12, y + 94, x + 328, y + 164, 0xEE0A0E14, 8);
+        CatSkin.roundBorder(g, x + 12, y + 94, x + 328, y + 164, 0x2AE7BC68, 8);
+        for (int i = 0; i < EMOTES.length; i++) {
+            int cx = x + 16 + (i % 6) * 52;
+            int cy = y + 98 + (i / 6) * 32;
+            CatSkin.roundFill(g, cx, cy, cx + 48, cy + 28, CatSkin.SURFACE, 6);
+            g.blit(EMOTE_TEX[i], cx + 16, cy + 4, 0, 0, 16, 16, 16, 16);
+            CatSkin.centered(g, this.font, tr("catmarket.emote." + EMOTES[i]), cx + 24, cy + 20,
+                    CatSkin.MUTE);
+        }
     }
 
     private void drawContacts(GuiGraphics g, int x, int y) {
@@ -287,7 +393,10 @@ public class CatScreen extends Screen {
 
     /** 私聊窗口：对方名字 + 消息列表 + 金额行（转账/红包）+ 输入行。 */
     private void drawDm(GuiGraphics g, int x, int y, CatSyncPayload s) {
-        CatSkin.right(g, this.font, peer, x + 322, y + 65, CatSkin.GOLD_TEXT);
+        // 私聊标题：对方名字 + 信用分，聊之前先看看这人靠不靠谱
+        String who = peer + "  " + tr("catmarket.credit.label") + " "
+                + (s == null ? "—" : String.valueOf(s.dmPeerCredit()));
+        CatSkin.right(g, this.font, CatSkin.clip(this.font, who, 180), x + 322, y + 65, CatSkin.GOLD_TEXT);
         CatSkin.card(g, x + 12, y + 78, 316, 112);
         if (dmText.length == 0) {
             CatSkin.centered(g, this.font, tr("catmarket.dm.empty"), x + 170, y + 130, CatSkin.MUTE);
@@ -298,7 +407,7 @@ public class CatScreen extends Screen {
             int idx = dmText.length - n + i;
             int row = top + i * 12;
             int color = dmPacket[idx] ? CatSkin.GOLD_TEXT : CatSkin.TEXT;
-            g.drawString(this.font, CatSkin.clip(this.font, dmText[idx], 240), x + 16, row, color, false);
+            drawRich(g, dmText[idx], x + 16, row, 240, color);
             if (dmPacket[idx]) {
                 if (dmMine[idx] || dmClaimed[idx]) {
                     CatSkin.right(g, this.font, dmTag[idx], x + 322, row,
@@ -324,10 +433,16 @@ public class CatScreen extends Screen {
         } else {
             g.drawString(this.font, tr("catmarket.me.no_unclaimed"), x + 22, y + 118, CatSkin.MUTE, false);
         }
-        g.drawString(this.font, tr("catmarket.me.transfer_title"), x + 16, y + 152, CatSkin.SUB, false);
-        g.drawString(this.font, tr("catmarket.me.transfer_tip"), x + 16, y + 168, CatSkin.MUTE, false);
+        // 信用分：自己也能在猫信里看到，顺便写上当前能借多少
+        CatSkin.card(g, x + 12, y + 148, 316, 22);
+        g.drawString(this.font, tr("catmarket.credit.label"), x + 22, y + 152, CatSkin.SUB, false);
+        g.drawString(this.font, (s == null ? "—" : String.valueOf(s.credit())), x + 96, y + 152,
+                CatSkin.GOLD_TEXT, false);
+        CatSkin.right(g, this.font, tr("catmarket.credit.tip"), x + 318, y + 152, CatSkin.MUTE);
+        g.drawString(this.font, tr("catmarket.me.transfer_title"), x + 16, y + 176, CatSkin.SUB, false);
+        g.drawString(this.font, tr("catmarket.me.transfer_tip"), x + 16, y + 190, CatSkin.MUTE, false);
         if (s != null && s.packets() > 0) {
-            g.drawString(this.font, tr("catmarket.me.packets") + " " + s.packets(), x + 16, y + 184,
+            g.drawString(this.font, tr("catmarket.me.packets") + " " + s.packets(), x + 16, y + 204,
                     CatSkin.GOLD_TEXT, false);
         }
     }
@@ -394,7 +509,9 @@ public class CatScreen extends Screen {
         if (s == built) return;
         built = s;
         if (s == null) {
-            chatLines = new String[0];
+            chatAuthor = new String[0];
+            chatCredit = new int[0];
+            chatBody = new String[0];
             momentHead = new String[0];
             momentBody = new String[0];
             contactNames = new String[0];
@@ -408,11 +525,16 @@ public class CatScreen extends Screen {
             rebuild();
             return;
         }
-        List<String> lines = new ArrayList<>();
-        for (CatSyncPayload.Chat c : s.messages()) {
-            lines.add(c.author() + "：" + c.text());
+        int cn2 = s.messages().size();
+        chatAuthor = new String[cn2];
+        chatCredit = new int[cn2];
+        chatBody = new String[cn2];
+        for (int i = 0; i < cn2; i++) {
+            CatSyncPayload.Chat c = s.messages().get(i);
+            chatAuthor[i] = c.author();
+            chatCredit[i] = c.credit();
+            chatBody[i] = c.text();
         }
-        chatLines = lines.toArray(new String[0]);
         int mn = s.moments().size();
         momentHead = new String[mn];
         momentBody = new String[mn];
@@ -490,6 +612,7 @@ public class CatScreen extends Screen {
             return;
         }
         if (id >= 9060 && id < 9064) {
+            emoteOpen = false;
             tab = id - 9060;
             if (tab == TAB_CONTACTS) page = 0;
             leaveDm(true);
@@ -502,6 +625,7 @@ public class CatScreen extends Screen {
             int idx = page * 7 + (id - 7000);
             if (idx >= contactNames.length) return;
             peer = contactNames[idx];
+            emoteOpen = false;
             chatBox.setHint(Component.translatable("catmarket.hint.dm"));
             chatBox.setValue("");
             amountBox.setValue("");
@@ -547,12 +671,27 @@ public class CatScreen extends Screen {
         }
         if (id == 9087) {
             submitPacket();
+            return;
+        }
+        if (id == 9088) {
+            emoteOpen = !emoteOpen;
+            rebuild();
+            return;
+        }
+        if (id >= 7600 && id < 7612) {
+            String code = ":" + EMOTES[id - 7600] + ":";
+            String now = chatBox.getValue();
+            if (now.length() + code.length() <= 60) chatBox.setValue(now + code);
+            emoteOpen = false;
+            focusOn(chatBox);
+            rebuild();
         }
     }
 
     private void leaveDm(boolean notify) {
         if (peer.isEmpty()) return;
         peer = "";
+        emoteOpen = false;
         chatBox.setHint(Component.translatable("catmarket.hint.chat"));
         chatBox.setValue("");
         amountBox.setValue("");

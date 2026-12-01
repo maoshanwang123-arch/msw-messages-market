@@ -59,7 +59,11 @@ public class CatMarketMod implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, srv) -> {
             ServerPlayer player = handler.getPlayer();
             com.example.stockmarket.api.StockApi.touch(player);
-            if (data != null) data.onLogin(player);
+            if (data != null) {
+                data.onLogin(player);
+                // 上线先推一份猫信数据：平板上那个未读角标要靠它才知道有几条私聊
+                CatNet.sendSync(player);
+            }
         });
     }
 

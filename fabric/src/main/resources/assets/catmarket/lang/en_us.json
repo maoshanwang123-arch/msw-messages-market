@@ -102,4 +102,22 @@
   "catmarket.msg.packet_ok": "Packet claimed, +%s points",
   "item.catmarket.cat_phone": "CatMail Phone",
   "item.catmarket.market_board": "Market Sign"
+,
+  "catmarket.credit.short": "CR",
+  "catmarket.credit.label": "Credit",
+  "catmarket.credit.tip": "Sets loan limit",
+  "catmarket.emote.title": "Emoji",
+  "catmarket.emote.smile": "Smile",
+  "catmarket.emote.cry": "Cry",
+  "catmarket.emote.angry": "Angry",
+  "catmarket.emote.omg": "Omg",
+  "catmarket.emote.like": "Like",
+  "catmarket.emote.no": "No",
+  "catmarket.emote.eat": "Eat",
+  "catmarket.emote.sleep": "Sleep",
+  "catmarket.emote.rich": "Rich",
+  "catmarket.emote.what": "What",
+  "catmarket.emote.love": "Love",
+  "catmarket.emote.pray": "Pray",
+  "catmarket.market.slot": "Slot %s"
 }

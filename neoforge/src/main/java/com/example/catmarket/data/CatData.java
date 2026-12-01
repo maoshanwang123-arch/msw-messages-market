@@ -281,8 +281,20 @@ public class CatData {
         return n;
     }
 
-    private static String seenKey(UUID uuid, String peerName) {
-        return uuid + "|" + (peerName == null ? "" : peerName.toLowerCase(Locale.ROOT));
+    /** 最近一条未读私聊是谁发的；私聊全看完了就是空串。平板提示点进去要直接开这个人的窗口。 */
+    public String latestUnreadFrom(UUID uuid) {
+        String me = uuid.toString();
+        String open = peerOf(uuid);
+        String from = "";
+        for (Dm m : dms) {
+            if (!me.equals(m.toUuid)) continue;
+            if (!open.isEmpty() && open.equalsIgnoreCase(m.fromName)) continue;
+            if (m.id > dmSeen.getOrDefault(seenKey(uuid, m.fromName), 0L)) from = m.fromName;
+        }
+        return from;
+    }
+
+    private static String seenKey(UUID uuid, String peerName) {        return uuid + "|" + (peerName == null ? "" : peerName.toLowerCase(Locale.ROOT));
     }
 
     /** 跟某个人的私聊，只取最新 20 条，够铺满一屏。 */
@@ -442,9 +454,17 @@ public class CatData {
         return n;
     }
 
-    /** 上架副手那整组物品：主手留着打架，卖东西用副手。 */
-    public boolean addListing(ServerPlayer player, long price) {
-        ItemStack hand = player.getOffhandItem();
+    /**
+     * 上架背包里的某格：slot 是主背包 0~35；slot < 0 表示用副手（快捷上架）。
+     * 主手和装备栏不给卖，免得把身上正用的东西挂出去。
+     */
+    public boolean addListing(ServerPlayer player, long price, int slot) {
+        ItemStack hand;
+        if (slot >= 0 && slot < 36) {
+            hand = player.getInventory().items.get(slot);
+        } else {
+            hand = player.getOffhandItem();
+        }
         if (hand.isEmpty()) {
             msg(player, "catmarket.msg.list_empty");
             return false;
@@ -468,7 +488,11 @@ public class CatData {
         l.price = price;
         l.time = System.currentTimeMillis();
         listings.add(l);
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        if (slot >= 0 && slot < 36) {
+            player.getInventory().items.set(slot, ItemStack.EMPTY);
+        } else {
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        }
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
         save();

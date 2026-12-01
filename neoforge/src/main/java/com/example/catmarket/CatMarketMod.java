@@ -61,7 +61,11 @@ public class CatMarketMod {
         public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
             com.example.stockmarket.api.StockApi.touch(player);
-            if (data != null) data.onLogin(player);
+            if (data != null) {
+                data.onLogin(player);
+                // 上线先推一份猫信数据：平板上那个未读角标要靠它才知道有几条私聊
+                com.example.catmarket.network.CatNet.sendSync(player);
+            }
         }
     }
 }
