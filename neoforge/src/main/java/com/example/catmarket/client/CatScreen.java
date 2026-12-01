@@ -163,7 +163,7 @@ public class CatScreen extends Screen {
             hot(9086, 126, 192, 66, 18, tr("catmarket.dm.transfer"), S_SECONDARY, true, false);
             hot(9087, 198, 192, 66, 18, tr("catmarket.dm.packet"), S_PRIMARY, true, false);
             hot(9085, 250, 216, 74, 18, tr("catmarket.dm.send"), S_PRIMARY, true, false);
-            hot(9088, 144, 216, 56, 18, "☺ " + tr("catmarket.emote.title"), S_SECONDARY, true, emoteOpen);
+            hot(9088, 180, 216, 64, 18, "☺ " + tr("catmarket.emote.title"), S_SECONDARY, true, emoteOpen);
             if (emoteOpen) emoteHots();
             // 只给看得见的那几条挂领取按钮，索引跟绘制保持一致
             int shown = Math.min(9, dmIds.length);
@@ -286,7 +286,7 @@ public class CatScreen extends Screen {
             int tx = x + 18 + this.font.width(tag) + 6;
             drawRich(g, chatBody[idx], tx, row, x + 320 - tx, CatSkin.TEXT);
         }
-        CatSkin.card(g, x + 12, y + 192, 232, 18);
+        CatSkin.card(g, x + 12, y + 192, 172, 18);
         g.drawString(this.font, tr("catmarket.chat.tip"), x + 14, y + 218, CatSkin.MUTE, false);
     }
 
@@ -418,7 +418,7 @@ public class CatScreen extends Screen {
             }
         }
         CatSkin.card(g, x + 12, y + 192, 108, 18);
-        CatSkin.card(g, x + 12, y + 216, 232, 18);
+        CatSkin.card(g, x + 12, y + 216, 162, 18);
     }
 
     private void drawMe(GuiGraphics g, int x, int y, CatSyncPayload s) {
@@ -451,7 +451,7 @@ public class CatScreen extends Screen {
         if (tab == TAB_CHAT) {
             chatBox.setX(left + 18);
             chatBox.setY(top + 195);
-            chatBox.setWidth(220);
+            chatBox.setWidth(158);
             chatBox.render(g, 0, 0, 0);
         } else if (tab == TAB_MOMENTS) {
             postBox.setX(left + 18);
@@ -465,7 +465,7 @@ public class CatScreen extends Screen {
             amountBox.render(g, 0, 0, 0);
             chatBox.setX(left + 18);
             chatBox.setY(top + 219);
-            chatBox.setWidth(220);
+            chatBox.setWidth(150);
             chatBox.render(g, 0, 0, 0);
         }
     }
